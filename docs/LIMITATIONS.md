@@ -7,10 +7,10 @@
    - These are controlled benchmark limitations and do not guarantee evasion-proof protection in the wild.
 
 2. **Binary Remediation Limitation**
-   - Remediation strictly applies to structured data (CSV, JSON, TXT). Arbitrary binary uploads are safely blocked at the `/upload` endpoint, rendering remediation for arbitrary binaries unsupported.
+   - Remediation applies only to the supported dataset formats (CSV, JSON, JSONL, Parquet, XLSX, TXT; see `scanner/sanitizer.py`). Other file types are blocked at the `/upload` endpoint, so remediation of arbitrary binaries is unsupported.
 
 3. **Threat Intelligence Coverage**
-   - TI is bounded to URLhaus and AbuseIPDB. It relies on provider availability and rate limits. Outages result in graceful fallback to local deterministic scans.
+   - Every threat-intelligence provider is off by default and enabled per flag (URLhaus, AbuseIPDB, VirusTotal, MalwareBazaar, ThreatFox, CIRCL hashlookup, YARAify, urlscan, Hybrid Analysis, OTX). Results depend on provider availability, keys and rate limits. Outages result in graceful fallback to local deterministic scans.
 
 4. **LLM Provider Dependency**
    - Analytical features depend on upstream provider availability (e.g., Gemini, Cloudflare AI). System functionality gracefully degrades to deterministic scans if APIs are unreachable.
