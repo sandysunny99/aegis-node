@@ -95,3 +95,10 @@ def test_production_accepts_explicit_public_uploads_without_turnstile():
 
 def test_public_uploads_are_off_by_default():
     assert _settings(app_env="development").allow_public_uploads is False
+
+
+def test_production_rejects_mock_clamav():
+    """Mock ClamAV reports every file clean; production must never run it (audit AUD-03)."""
+    with pytest.raises(ValidationError, match="CLAMAV_MOCK_MODE"):
+        _settings(app_env="production", allowed_origins=["https://aegis.example"],
+                  allow_public_uploads=True, clamav_mock_mode=True)

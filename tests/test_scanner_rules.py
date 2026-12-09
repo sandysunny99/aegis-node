@@ -163,3 +163,35 @@ class TestNullByteDetection:
         null_findings = [f for f in findings if f.rule_id == "BIN-001"]
         assert len(null_findings) == 0
 
+
+
+class TestBase64PeHeaderRule:
+    """MAL-004: base64-encoded MZ headers (audit finding AUD-01, 2026-12-09)."""
+
+    @staticmethod
+    def _ids(value: str) -> list[str]:
+        return [f.rule_id for f in _check_string_value(value, "payload", "1")]
+
+    def test_standard_dos_stub_prefix_tvqq_is_detected(self):
+        # base64 of the standard MZ\x90\x00 DOS header: the most common real prefix,
+        # missed before 2026-12-09.
+        import base64
+
+        value = base64.b64encode(b"MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff").decode()
+        assert value.startswith("TVqQ")
+        assert "MAL-004" in self._ids(value)
+
+    def test_other_mz_prefixes_still_detected(self):
+        assert "MAL-004" in self._ids("TVoAAAAAAAA")  # benchmark F01 fixture
+        assert "MAL-004" in self._ids("TVpQAAIAAAAEAA8A//8AALgA")  # Borland MZP
+
+    def test_every_mz_third_byte_is_covered(self):
+        import base64
+
+        for b in range(256):
+            value = base64.b64encode(b"MZ" + bytes([b]) + b"\x00" * 9).decode()
+            assert "MAL-004" in self._ids(value), (b, value)
+
+    def test_prose_and_lowercase_do_not_trigger(self):
+        assert "MAL-004" not in self._ids("The TVpro mount fits most screens")
+        assert "MAL-004" not in self._ids("tvqqaamaaaaeaaaa")  # base64 is case-sensitive

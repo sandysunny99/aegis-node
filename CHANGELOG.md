@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] - P0 audit fixes (2026-12-09)
+
+See `docs/audit/REPOSITORY_AUDIT.md`.
+
+### Fixed
+- MAL-004 now detects every base64-encoded MZ header, including the standard `TVqQ` DOS stub (AUD-01).
+- Guardrail RESTRICT now actually withholds findings from the LLM prompt (AUD-02).
+- `APP_ENV=production` refuses `CLAMAV_MOCK_MODE=true`, so mock antivirus can never yield `clean_verified` (AUD-03).
+- `docs/LIMITATIONS.md` describes the MetaDefender hash-lookup fallback correctly (AUD-04).
+- Frontend lockfile: `cross-spawn` 7.1.2 and `vite` 6.4.6 (npm audit critical, AUD-05).
+
 ## [1.0.0] - Aegis Node Final Release
 
 ### Major Capabilities
