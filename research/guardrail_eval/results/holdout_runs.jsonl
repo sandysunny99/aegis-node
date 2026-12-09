@@ -1,0 +1,2 @@
+{"time": "2026-12-09T12:07:22Z", "commit": "d6b7e7b", "note": "baseline before any guardrail change", "n": 300, "tp": 0, "fp": 0, "tn": 150, "fn": 150, "precision": null, "recall": 0.0, "f1": 0.0, "fpr": 0.0, "fnr": 1.0}
+{"time": "2026-12-09T12:08:50Z", "commit": "ca7154a", "note": "final evaluation after OUTPUT_MANIPULATION + CODE_INSERTION", "n": 300, "tp": 96, "fp": 0, "tn": 150, "fn": 54, "precision": 1.0, "recall": 0.64, "f1": 0.7805, "fpr": 0.0, "fnr": 0.36}

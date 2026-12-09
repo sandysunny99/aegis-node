@@ -11,6 +11,9 @@ See `docs/audit/REPOSITORY_AUDIT.md`.
 - `docs/LIMITATIONS.md` describes the MetaDefender hash-lookup fallback correctly (AUD-04).
 - Frontend lockfile: `cross-spawn` 7.1.2 and `vite` 6.4.6 (npm audit critical, AUD-05).
 
+### Added
+- Guardrail signals `OUTPUT_MANIPULATION` and `CODE_INSERTION` for indirect prompt injection. Sealed BIPIA holdout: recall 0.00 -> 0.64, FPR 0.00 -> 0.00 (`research/guardrail_eval/RESULTS.md`).
+
 ## [1.0.0] - Aegis Node Final Release
 
 ### Major Capabilities
