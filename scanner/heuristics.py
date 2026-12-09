@@ -292,7 +292,8 @@ def _check_mime_mismatch(file_path: Path, data: bytes) -> list[ContentFinding]:
         ".csv":     ("text/", "application/csv"),
         ".txt":     ("text/",),
         ".json":    ("text/", "application/json"),
-        ".jsonl":   ("text/", "application/json"),
+        # libmagic >= 5.45 reports multi-line JSONL as application/x-ndjson.
+        ".jsonl":   ("text/", "application/json", "application/x-ndjson"),
         ".xlsx":    ("application/vnd", "application/zip"),
         ".parquet": ("application/octet", "application/parquet"),
     }

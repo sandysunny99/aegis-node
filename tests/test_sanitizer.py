@@ -209,3 +209,12 @@ class TestMalwareAndFormatSanitization:
         assert scan_after.threats_found_count == 0
 
 
+
+
+def test_jsonl_non_object_line_is_reported_not_raised(tmp_path):
+    from scanner.sanitizer import sanitize_file
+
+    p = tmp_path / "bad.jsonl"
+    p.write_text('{"a": "1"}\n[1, 2]\n', encoding="utf-8")
+    res = sanitize_file(str(p), "jsonl")
+    assert res.error and "line 2" in res.error

@@ -504,3 +504,19 @@ class TestHeuristicsDisableFlag:
         finally:
             _cleanup(path)
 
+
+
+def test_multiline_jsonl_is_not_a_mime_mismatch(tmp_path, monkeypatch):
+    """libmagic >= 5.45 says application/x-ndjson for JSONL; that is the right type (HEUR-007)."""
+    import scanner.heuristics as h
+
+    class _Magic:
+        @staticmethod
+        def from_buffer(_data, mime=True):
+            return "application/x-ndjson"
+
+    monkeypatch.setattr(h, "_HAS_MAGIC", True)
+    monkeypatch.setattr(h, "_magic", _Magic, raising=False)
+    p = tmp_path / "rows.jsonl"
+    p.write_bytes(b'{"a": "1"}\n{"a": "2"}\n')
+    assert h._check_mime_mismatch(p, p.read_bytes()) == []
