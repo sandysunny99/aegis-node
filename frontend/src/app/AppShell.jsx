@@ -3,26 +3,40 @@ import { statusToPlate } from '../status/statusToPlate';
 import Icon from '../ui/Icon';
 import ThemeToggle from '../ui/ThemeToggle';
 
-const NAV = [
-  { href: '#/app', label: 'Overview', icon: 'LayoutGrid', match: (r) => r === '/app' },
-  { href: '#/app/scan', label: 'Scan a dataset', icon: 'Upload', match: (r) => r === '/app/scan' },
-  { href: '#/app/datasets', label: 'Datasets', icon: 'Table2', match: (r) => r.startsWith('/app/datasets') },
-  { href: '#/app/history', label: 'History', icon: 'History', match: (r) => r.startsWith('/app/history') },
+// Only workspaces with working backend support are listed (Bastion 2.0, Phase 8).
+export const NAV = [
+  { href: '#/app', label: 'Command Center', icon: 'LayoutGrid', match: (r) => r === '/app' },
+  { href: '#/app/datasets', label: 'Dataset Vault', icon: 'Archive', match: (r) => r.startsWith('/app/datasets') },
+  { href: '#/app/scan', label: 'Scan Operations', icon: 'ScanLine', match: (r) => r === '/app/scan' },
+  { href: '#/app/history', label: 'Verification & Audit', icon: 'ListChecks', match: (r) => r.startsWith('/app/history') },
   { href: '#/app/settings', label: 'Settings', icon: 'SlidersHorizontal', match: (r) => r === '/app/settings' },
 ];
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** Ctrl/Cmd+K dataset search: a modal list filtered by name, Enter opens, Escape closes. */
-function SearchDialog({ open, onClose, datasets, state }) {
+/**
+ * Ctrl/Cmd+K command palette: workspaces, actions and datasets in one filtered list.
+ * Arrow keys move, Enter runs, Escape closes.
+ */
+function CommandPalette({ open, onClose, datasets, state, onToggleTheme }) {
   const [q, setQ] = useState('');
   const [index, setIndex] = useState(0);
   const input = useRef(null);
   const dialog = useRef(null);
-  const results = useMemo(
-    () => datasets.filter((d) => d.original_filename.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8),
-    [datasets, q],
-  );
+  const results = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const commands = [
+      ...NAV.map((n) => ({ id: `go-${n.href}`, kind: 'Go to', label: n.label, icon: n.icon, run: () => { window.location.hash = n.href.slice(1); } })),
+      { id: 'scan', kind: 'Action', label: 'Scan a dataset', icon: 'Upload', run: () => { window.location.hash = '/app/scan'; } },
+      { id: 'theme', kind: 'Action', label: 'Switch light or dark theme', icon: 'SunMoon', run: onToggleTheme },
+    ];
+    const sets = datasets.map((d) => ({
+      id: d.dataset_id, kind: statusToPlate(d.shown).label, label: d.original_filename, icon: statusToPlate(d.shown).icon,
+      run: () => { window.location.hash = `/app/datasets/${d.dataset_id}`; },
+    }));
+    const hit = (r) => !needle || r.label.toLowerCase().includes(needle) || r.id.startsWith(needle);
+    return [...commands.filter(hit), ...sets.filter(hit).slice(0, 8)];
+  }, [datasets, q, onToggleTheme]);
 
   useEffect(() => {
     const el = dialog.current;
@@ -31,54 +45,55 @@ function SearchDialog({ open, onClose, datasets, state }) {
     if (!open && el.open) el.close();
   }, [open]);
 
-  const openDataset = (d) => { onClose(); window.location.hash = `/app/datasets/${d.dataset_id}`; };
+  const run = (r) => { onClose(); r.run(); };
 
   return (
-    <dialog ref={dialog} className="search" aria-label="Search datasets" onClose={onClose} onCancel={onClose}>
+    <dialog ref={dialog} className="search" aria-label="Command palette" onClose={onClose} onCancel={onClose}>
       <div className="search__field">
         <Icon name="Search" size={18} />
         <input
           ref={input}
           type="search"
           value={q}
-          placeholder="Search datasets by name"
-          aria-label="Search datasets by name"
+          placeholder="Search workspaces, actions and datasets"
+          aria-label="Search workspaces, actions and datasets"
           aria-controls="search-results"
-          aria-activedescendant={results[index] ? `search-${results[index].dataset_id}` : undefined}
+          aria-activedescendant={results[index] ? `cmd-${results[index].id}` : undefined}
           onChange={(e) => { setQ(e.target.value); setIndex(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => Math.min(i + 1, results.length - 1)); }
             if (e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.max(i - 1, 0)); }
-            if (e.key === 'Enter' && results[index]) openDataset(results[index]);
+            if (e.key === 'Enter' && results[index]) run(results[index]);
             // A search input swallows the first Escape to clear itself; close the dialog instead.
             if (e.key === 'Escape') { e.preventDefault(); onClose(); }
           }}
         />
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close search"><Icon name="X" size={18} /></button>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close command palette"><Icon name="X" size={18} /></button>
       </div>
-      <ul id="search-results" className="search__results" role="listbox" aria-label="Matching datasets">
+      <ul id="search-results" className="search__results" role="listbox" aria-label="Results">
         {results.length === 0 && (
           <li className="muted search__empty">
-            {state === 'error' ? 'Datasets could not be loaded, so search has nothing to look through. Reload the page to retry.'
+            {state === 'error' ? 'Datasets could not be loaded. Reload the page to retry.'
               : state === 'loading' ? 'Loading datasets.'
-              : datasets.length ? 'No dataset matches that name.' : 'No datasets uploaded from this browser yet.'}
+              : 'Nothing matches that search.'}
           </li>
         )}
-        {results.map((d, i) => (
+        {results.map((r, i) => (
           <li
-            key={d.dataset_id}
-            id={`search-${d.dataset_id}`}
+            key={r.id}
+            id={`cmd-${r.id}`}
             role="option"
             aria-selected={i === index}
             className={i === index ? 'is-active' : undefined}
             onMouseEnter={() => setIndex(i)}
-            onClick={() => openDataset(d)}
+            onClick={() => run(r)}
           >
-            <span className="break">{d.original_filename}</span>
-            <span className="muted">{statusToPlate(d.shown).label}</span>
+            <span className="search__label"><Icon name={r.icon} size={16} /><span className="break">{r.label}</span></span>
+            <span className="muted">{r.kind}</span>
           </li>
         ))}
       </ul>
+      <p className="search__hint muted"><kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to open, <kbd>Esc</kbd> to close</p>
     </dialog>
   );
 }
@@ -110,7 +125,10 @@ export default function AppShell({ route, crumbs, datasets, datasetsState, theme
       <aside className="shell__side" aria-label="App navigation">
         <a className="brand shell__brand" href="#/">
           <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name shell__label">Aegis Node</span>
+          <span className="shell__label shell__brandtext">
+            <span className="brand-name">Aegis Node</span>
+            <span className="shell__tag">Dataset security</span>
+          </span>
         </a>
         <nav>
           <ul className="shell__nav">
@@ -153,18 +171,24 @@ export default function AppShell({ route, crumbs, datasets, datasetsState, theme
           </nav>
           <button type="button" className="topbar__search" onClick={() => setSearchOpen(true)}>
             <Icon name="Search" size={16} />
-            <span>Search datasets</span>
+            <span>Search or jump to</span>
             <kbd>{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
           <ThemeToggle theme={theme} onChange={onThemeChange} />
         </header>
         <main id="app-main" className="shell__main" tabIndex={-1}>
           {/* Every page gets an h1; the dataset page shows its own visible one */}
-          {!route.startsWith('/app/datasets/') && <h1 className="visually-hidden">{crumbs[crumbs.length - 1].label}</h1>}
+          {!route.startsWith('/app/datasets/') && route !== '/app' && <h1 className="visually-hidden">{crumbs[crumbs.length - 1].label}</h1>}
           {children}
         </main>
       </div>
-      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} datasets={datasets} state={datasetsState} />
+      <CommandPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        datasets={datasets}
+        state={datasetsState}
+        onToggleTheme={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
+      />
     </div>
   );
 }

@@ -1,14 +1,16 @@
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, Circle, CircleAlert, CircleDashed, CircleHelp, FileText, History, LayoutGrid,
-  LoaderCircle, Menu, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, ShieldAlert, ShieldCheck,
-  ShieldHalf, ShieldMinus, ShieldQuestion, ShieldX, SlidersHorizontal, Sun, Table2, Upload, X,
+  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
+  FileText, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
+  RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
+  ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 
 // Only icons the UI actually uses are imported, so the bundle stays small.
 const ICONS = {
-  ArrowDown, ArrowUp, ArrowUpDown, Circle, CircleAlert, CircleDashed, CircleHelp, FileText, History, LayoutGrid,
-  LoaderCircle, Menu, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, ShieldAlert, ShieldCheck,
-  ShieldHalf, ShieldMinus, ShieldQuestion, ShieldX, SlidersHorizontal, Sun, Table2, Upload, X,
+  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
+  FileText, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
+  RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
+  ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,
 };
 
 /** Decorative by default: the text next to an icon always carries the meaning. */

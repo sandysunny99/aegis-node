@@ -41,9 +41,13 @@
   --plate-scan: #c99449;
   --plate-neutral: #a29d93;
   --plate-filler: #24272b;
+  --plate-crack: #1c0f0b;
+  --plate-seam: #f0d29c;
+  --plate-warn-rim: #ffd27a;
 
   /* Typography: one grotesk, one mono, 1.25 modular scale from 16px */
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --step--1: 0.8rem;
   --step-0: 1rem;
@@ -123,6 +127,9 @@
   --on-breach: #ffffff;
 
   --plate-filler: #d8d2c6;
+  --plate-crack: #1c0f0b;
+  --plate-seam: #f0d29c;
+  --plate-warn-rim: #ffd27a;
 
   --shadow-resting: 0 1px 0 rgb(27 29 33 / 0.08);
   --shadow-raised: 2px 4px 12px rgb(27 29 33 / 0.12);
