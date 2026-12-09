@@ -342,7 +342,33 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
             result.changes_count = total_changes
             result.actions = actions
 
-        elif fmt in ("json", "jsonl") or ext in (".json", ".jsonl"):
+        elif fmt == "jsonl" or ext == ".jsonl":
+            # One JSON object per line. json.load() on the whole file fails with
+            # "Extra data: line 2 column 1", so JSONL is read and written line by line.
+            records_in = []
+            with path.open("r", encoding="utf-8", errors="replace") as fh:
+                for line_no, line in enumerate(fh, start=1):
+                    if not line.strip():
+                        continue
+                    if len(records_in) >= _MAX_ROWS:
+                        break
+                    obj = json.loads(line)
+                    if not isinstance(obj, dict):
+                        result.error = (f"Unsupported JSONL structure on line {line_no}: "
+                                        f"{type(obj).__name__} (expected an object)")
+                        return result
+                    records_in.append(obj)
+            if records_in:
+                df = pd.DataFrame(records_in).astype(str)
+                df_clean, total_changes, actions = sanitize_dataframe(df)
+                records = df_clean.to_dict(orient="records")
+            else:
+                records, total_changes, actions = [], 0, []
+            result.sanitized_bytes = "".join(json.dumps(r) + "\n" for r in records).encode("utf-8")
+            result.changes_count = total_changes
+            result.actions = actions
+
+        elif fmt == "json" or ext == ".json":
             with path.open("r", encoding="utf-8", errors="replace") as fh:
                 raw_data = json.load(fh)
 

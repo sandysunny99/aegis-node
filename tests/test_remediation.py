@@ -162,3 +162,34 @@ def test_download_sanitized_endpoint_and_path_traversal():
     assert res_dl_ok.status_code == 200
     assert "attachment; filename=\"sanitized_dummy.csv\"" in res_dl_ok.headers.get("content-disposition", "")
 
+
+
+def test_jsonl_remediation_and_rescan():
+    """JSONL is sanitized line by line (was HTTP 500 "Extra data: line 2 column 1")."""
+    import json as _json
+
+    payload = (
+        b'{"name": "alice", "val": "=CMD(\\"calc.exe\\")"}\n'
+        b'{"name": "bob", "val": "42"}\n'
+        b'\n'
+        b'{"name": "carol", "val": "ok"}\n'
+    )
+    res_up = client.post(
+        "/api/v1/datasets/upload",
+        files={"file": ("formula_test.jsonl", payload, "application/x-ndjson")},
+    )
+    assert res_up.status_code == 201, res_up.text
+    ds_id = res_up.json()["dataset_id"]
+    assert client.post(f"/api/v1/datasets/{ds_id}/scan").json()["threats_found_count"] >= 1
+
+    res_rem = client.post(f"/api/v1/datasets/{ds_id}/remediate")
+    assert res_rem.status_code == 200, res_rem.text
+    body = res_rem.json()
+    assert body["remaining_findings_count"] == 0
+
+    res_dl = client.get(f"/api/v1/datasets/{ds_id}/download-sanitized",
+                        params={"token": body["download_token"]})
+    assert res_dl.status_code == 200
+    lines = [_json.loads(x) for x in res_dl.content.decode().splitlines()]
+    assert [r["name"] for r in lines] == ["alice", "bob", "carol"]  # every record kept, still JSONL
+    assert lines[0]["val"].startswith("'=")                          # formula neutralised
