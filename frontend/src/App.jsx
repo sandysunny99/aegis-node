@@ -7,9 +7,11 @@ import DatasetDetail from './app/DatasetDetail';
 import DatasetsPage from './app/DatasetsPage';
 import HistoryPage from './app/HistoryPage';
 import ScanDetailPage from './app/ScanDetailPage';
+import RemediationPage from './app/RemediationPage';
 import ResearchPage from './app/ResearchPage';
 import ScanPage from './app/ScanPage';
 import SettingsPage from './app/SettingsPage';
+import ThreatIntelPage from './app/ThreatIntelPage';
 import { useDatasets } from './data/useDatasets';
 import Landing from './pages/Landing';
 import Styleguide from './pages/Styleguide';
@@ -50,6 +52,12 @@ function AppRoutes({ route, theme, onThemeChange }) {
   } else if (route === '/app/scan') {
     crumbs = [APP_HOME, { label: 'Scan Operations' }];
     page = <ScanPage health={health} onScanned={datasets.reload} />;
+  } else if (route === '/app/threat-intel') {
+    crumbs = [APP_HOME, { label: 'Threat Intelligence' }];
+    page = <ThreatIntelPage datasets={datasets.items} />;
+  } else if (route === '/app/remediation') {
+    crumbs = [APP_HOME, { label: 'Remediation Center' }];
+    page = <RemediationPage datasets={datasets.items} state={datasets.state} />;
   } else if (route === '/app/ai-shield') {
     crumbs = [APP_HOME, { label: 'AI Shield' }];
     page = <AiShieldPage datasets={datasets.items} />;

@@ -9,6 +9,8 @@ export const NAV = [
   { href: '#/app/datasets', label: 'Dataset Vault', icon: 'Archive', match: (r) => r.startsWith('/app/datasets') },
   { href: '#/app/scan', label: 'Scan Operations', icon: 'ScanLine', match: (r) => r === '/app/scan' },
   { href: '#/app/history', label: 'Verification & Audit', icon: 'ListChecks', match: (r) => r.startsWith('/app/history') },
+  { href: '#/app/threat-intel', label: 'Threat Intelligence', icon: 'Network', match: (r) => r === '/app/threat-intel' },
+  { href: '#/app/remediation', label: 'Remediation Center', icon: 'Wrench', match: (r) => r === '/app/remediation' },
   { href: '#/app/ai-shield', label: 'AI Shield', icon: 'BrainCircuit', match: (r) => r === '/app/ai-shield' },
   { href: '#/app/research', label: 'Research & Evaluation', icon: 'FlaskConical', match: (r) => r === '/app/research' },
   { href: '#/app/settings', label: 'Settings', icon: 'SlidersHorizontal', match: (r) => r === '/app/settings' },
@@ -180,7 +182,7 @@ export default function AppShell({ route, crumbs, datasets, datasetsState, theme
         </header>
         <main id="app-main" className="shell__main" tabIndex={-1}>
           {/* Every page gets an h1; the dataset page shows its own visible one */}
-          {!route.startsWith('/app/datasets/') && !['/app', '/app/research', '/app/ai-shield'].includes(route) && <h1 className="visually-hidden">{crumbs[crumbs.length - 1].label}</h1>}
+          {!route.startsWith('/app/datasets/') && !['/app', '/app/research', '/app/ai-shield', '/app/threat-intel', '/app/remediation'].includes(route) && <h1 className="visually-hidden">{crumbs[crumbs.length - 1].label}</h1>}
           {children}
         </main>
       </div>
