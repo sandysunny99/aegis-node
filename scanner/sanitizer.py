@@ -15,6 +15,7 @@ Security Principles Enforced:
 import io
 import json
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -23,8 +24,30 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-# Maximum rows sanitized per dataset
-_MAX_ROWS = 10_000
+# Maximum rows remediated per dataset: the scanner's inspection limit (SCAN_MAX_ROWS,
+# default 100k). A larger file is refused with a clear error; it is never cut down to the
+# first N rows, which used to return a smaller "sanitized" file without saying so.
+def _env_int(name: str, default: int) -> int:
+    try:
+        value = int(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+_MAX_ROWS = _env_int("SCAN_MAX_ROWS", 100_000)
+
+
+class _TooManyRows(Exception):
+    pass
+
+
+def _check_rows(count: int) -> None:
+    if count > _MAX_ROWS:
+        raise _TooManyRows(
+            f"Dataset has more than {_MAX_ROWS:,} rows; remediation is limited to {_MAX_ROWS:,} "
+            "rows so that no row is silently dropped"
+        )
 
 
 @dataclass
@@ -42,6 +65,7 @@ class SanitizerResult:
     changes_count: int = 0
     actions: list[RemediationAction] = field(default_factory=list)
     error: str | None = None
+    too_large: bool = False   # more rows than _MAX_ROWS: refused, nothing written
 
 
 # Context-aware formula helpers
@@ -322,18 +346,19 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
     try:
         if fmt == "csv" or ext == ".csv":
             try:
-                df = pd.read_csv(path, nrows=_MAX_ROWS, low_memory=False, dtype=str)
+                df = pd.read_csv(path, nrows=_MAX_ROWS + 1, low_memory=False, dtype=str)
             except Exception:
                 try:
-                    df = pd.read_csv(path, nrows=_MAX_ROWS, engine="python", on_bad_lines="skip", dtype=str)
+                    df = pd.read_csv(path, nrows=_MAX_ROWS + 1, engine="python", on_bad_lines="skip", dtype=str)
                 except Exception:
                     lines = []
                     with path.open("r", encoding="utf-8", errors="replace") as fh:
                         for i, line in enumerate(fh):
-                            if i >= _MAX_ROWS:
+                            if i > _MAX_ROWS:
                                 break
                             lines.append({"content": line.rstrip("\n")})
                     df = pd.DataFrame(lines)
+            _check_rows(len(df))
             df_clean, total_changes, actions = sanitize_dataframe(df)
 
             out_buffer = io.StringIO()
@@ -350,8 +375,7 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
                 for line_no, line in enumerate(fh, start=1):
                     if not line.strip():
                         continue
-                    if len(records_in) >= _MAX_ROWS:
-                        break
+                    _check_rows(len(records_in) + 1)
                     obj = json.loads(line)
                     if not isinstance(obj, dict):
                         result.error = (f"Unsupported JSONL structure on line {line_no}: "
@@ -373,7 +397,8 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
                 raw_data = json.load(fh)
 
             if isinstance(raw_data, list):
-                df = pd.DataFrame(raw_data[:_MAX_ROWS]).astype(str)
+                _check_rows(len(raw_data))
+                df = pd.DataFrame(raw_data).astype(str)
                 df_clean, total_changes, actions = sanitize_dataframe(df)
                 records = df_clean.to_dict(orient="records")
                 result.sanitized_bytes = json.dumps(records, indent=2).encode("utf-8")
@@ -390,8 +415,10 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
             result.actions = actions
 
         elif fmt == "parquet" or ext == ".parquet":
-            df = pd.read_parquet(path)
-            df = df.head(_MAX_ROWS).astype(str)
+            import pyarrow.parquet as pq
+
+            _check_rows(pq.ParquetFile(path).metadata.num_rows)
+            df = pd.read_parquet(path).astype(str)
             df_clean, total_changes, actions = sanitize_dataframe(df)
 
             out_buffer = io.BytesIO()
@@ -401,7 +428,8 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
             result.actions = actions
 
         elif fmt == "xlsx" or ext == ".xlsx":
-            df = pd.read_excel(path, nrows=_MAX_ROWS, dtype=str)
+            df = pd.read_excel(path, nrows=_MAX_ROWS + 1, dtype=str)
+            _check_rows(len(df))
             df_clean, total_changes, actions = sanitize_dataframe(df)
 
             out_buffer = io.BytesIO()
@@ -417,7 +445,8 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
             sanitized_lines = []
             total_changes = 0
             actions = []
-            for idx, line in enumerate(lines[:_MAX_ROWS]):
+            _check_rows(len(lines))
+            for idx, line in enumerate(lines):
                 clean_line, line_actions = _sanitize_cell_value(line, "line", str(idx + 1))
                 sanitized_lines.append(clean_line)
                 if line_actions:
@@ -431,6 +460,9 @@ def sanitize_file(file_path: str, file_format: str) -> SanitizerResult:
         else:
             result.error = f"Unsupported file format for remediation: {file_format!r}"
 
+    except _TooManyRows as exc:
+        result.error = str(exc)
+        result.too_large = True
     except Exception as exc:  # noqa: BLE001
         logger.error("Sanitization error for %s: %s", file_path, exc)
         result.error = f"Failed to sanitize file: {exc}"

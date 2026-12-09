@@ -6,6 +6,8 @@ Tests that all remediation transformations produce correct, safe output.
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from scanner.sanitizer import (
@@ -218,3 +220,52 @@ def test_jsonl_non_object_line_is_reported_not_raised(tmp_path):
     p.write_text('{"a": "1"}\n[1, 2]\n', encoding="utf-8")
     res = sanitize_file(str(p), "jsonl")
     assert res.error and "line 2" in res.error
+
+
+@pytest.mark.parametrize("fmt", ["csv", "jsonl", "json", "txt", "parquet", "xlsx"])
+def test_remediation_never_drops_rows_silently(tmp_path, monkeypatch, fmt):
+    """More rows than the limit -> refused (too_large); at the limit -> every row kept."""
+    import json as _json
+
+    import pandas as pd
+
+    import scanner.sanitizer as s
+
+    monkeypatch.setattr(s, "_MAX_ROWS", 5)
+
+    def write(n):
+        p = tmp_path / f"d{n}.{fmt}"
+        rows = [{"a": str(i), "b": "x"} for i in range(n)]
+        if fmt == "csv":
+            pd.DataFrame(rows).to_csv(p, index=False)
+        elif fmt == "jsonl":
+            p.write_text("".join(_json.dumps(r) + "\n" for r in rows))
+        elif fmt == "json":
+            p.write_text(_json.dumps(rows))
+        elif fmt == "txt":
+            p.write_text("".join(f"line {i}\n" for i in range(n)))
+        elif fmt == "parquet":
+            pd.DataFrame(rows).to_parquet(p, index=False)
+        else:
+            pd.DataFrame(rows).to_excel(p, index=False)
+        return p
+
+    over = s.sanitize_file(str(write(6)), fmt)
+    assert over.too_large and over.error and over.sanitized_bytes == b""
+
+    ok = s.sanitize_file(str(write(5)), fmt)
+    assert ok.error is None and not ok.too_large
+    out = tmp_path / f"out.{fmt}"
+    out.write_bytes(ok.sanitized_bytes)
+    if fmt == "csv":
+        assert len(pd.read_csv(out)) == 5
+    elif fmt == "jsonl":
+        assert len(out.read_text().splitlines()) == 5
+    elif fmt == "json":
+        assert len(_json.loads(out.read_text())) == 5
+    elif fmt == "txt":
+        assert len(out.read_text().splitlines()) == 5
+    elif fmt == "parquet":
+        assert len(pd.read_parquet(out)) == 5
+    else:
+        assert len(pd.read_excel(out)) == 5

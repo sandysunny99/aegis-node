@@ -193,3 +193,16 @@ def test_jsonl_remediation_and_rescan():
     lines = [_json.loads(x) for x in res_dl.content.decode().splitlines()]
     assert [r["name"] for r in lines] == ["alice", "bob", "carol"]  # every record kept, still JSONL
     assert lines[0]["val"].startswith("'=")                          # formula neutralised
+
+
+def test_remediation_over_row_limit_is_413_not_truncated(monkeypatch):
+    import scanner.sanitizer as s
+
+    monkeypatch.setattr(s, "_MAX_ROWS", 3)
+    payload = b"name,val\n" + b"".join(b"r%d,=1+1\n" % i for i in range(4))
+    ds_id = client.post("/api/v1/datasets/upload",
+                        files={"file": ("big.csv", payload, "text/csv")}).json()["dataset_id"]
+    client.post(f"/api/v1/datasets/{ds_id}/scan")
+    res = client.post(f"/api/v1/datasets/{ds_id}/remediate")
+    assert res.status_code == 413
+    assert "rows" in res.json()["detail"]
