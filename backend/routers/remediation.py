@@ -164,6 +164,10 @@ async def remediate_dataset(
         _failed("sanitize")
         raise HTTPException(status_code=500, detail="Internal server error during remediation execution.") from exc
 
+    if san_result.error and getattr(san_result, "too_large", False):
+        _failed("sanitize")
+        raise HTTPException(status_code=413, detail=san_result.error)
+
     if san_result.error:
         logger.error("Sanitization process failed for dataset %s: %s", dataset_id, san_result.error)
         _failed("sanitize")
