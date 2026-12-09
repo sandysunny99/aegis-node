@@ -1,5 +1,5 @@
 import {
-  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
+  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BrainCircuit, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
   FileText, FlaskConical, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
   RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
   ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,
@@ -7,7 +7,7 @@ import {
 
 // Only icons the UI actually uses are imported, so the bundle stays small.
 const ICONS = {
-  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
+  Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BrainCircuit, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
   FileText, FlaskConical, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
   RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
   ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,

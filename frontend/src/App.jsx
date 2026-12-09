@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { healthCheck } from './api';
+import AiShieldPage from './app/AiShieldPage';
 import AppShell from './app/AppShell';
 import CommandCenter from './app/CommandCenter';
 import DatasetDetail from './app/DatasetDetail';
@@ -49,6 +50,9 @@ function AppRoutes({ route, theme, onThemeChange }) {
   } else if (route === '/app/scan') {
     crumbs = [APP_HOME, { label: 'Scan Operations' }];
     page = <ScanPage health={health} onScanned={datasets.reload} />;
+  } else if (route === '/app/ai-shield') {
+    crumbs = [APP_HOME, { label: 'AI Shield' }];
+    page = <AiShieldPage datasets={datasets.items} />;
   } else if (route === '/app/research') {
     crumbs = [APP_HOME, { label: 'Research & Evaluation' }];
     page = <ResearchPage />;
