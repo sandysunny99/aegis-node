@@ -6,6 +6,7 @@ import DatasetDetail from './app/DatasetDetail';
 import DatasetsPage from './app/DatasetsPage';
 import HistoryPage from './app/HistoryPage';
 import ScanDetailPage from './app/ScanDetailPage';
+import ResearchPage from './app/ResearchPage';
 import ScanPage from './app/ScanPage';
 import SettingsPage from './app/SettingsPage';
 import { useDatasets } from './data/useDatasets';
@@ -48,6 +49,9 @@ function AppRoutes({ route, theme, onThemeChange }) {
   } else if (route === '/app/scan') {
     crumbs = [APP_HOME, { label: 'Scan Operations' }];
     page = <ScanPage health={health} onScanned={datasets.reload} />;
+  } else if (route === '/app/research') {
+    crumbs = [APP_HOME, { label: 'Research & Evaluation' }];
+    page = <ResearchPage />;
   } else if (route === '/app/settings') {
     crumbs = [APP_HOME, { label: 'Settings' }];
     page = <SettingsPage health={health} reloadHealth={reloadHealth} />;

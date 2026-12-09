@@ -1,6 +1,6 @@
 import {
   Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
-  FileText, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
+  FileText, FlaskConical, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
   RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
   ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
@@ -8,7 +8,7 @@ import {
 // Only icons the UI actually uses are imported, so the bundle stays small.
 const ICONS = {
   Archive, ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Check, Circle, CircleAlert, CircleDashed, CircleHelp,
-  FileText, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
+  FileText, FlaskConical, History, LayoutGrid, ListChecks, LoaderCircle, Menu, Minus, Moon, PanelLeftClose, PanelLeftOpen,
   RefreshCw, RotateCcw, ScanLine, Search, ShieldAlert, ShieldCheck, ShieldHalf, ShieldMinus, ShieldQuestion,
   ShieldX, SlidersHorizontal, Sun, SunMoon, Table2, Upload, X, ZoomIn, ZoomOut,
 };

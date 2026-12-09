@@ -315,3 +315,62 @@ button.metric__btn:hover { background: var(--surface-overlay); }
   .field-inline input { min-width: 0; width: 100%; }
   .cc__tools, .field-inline { width: 100%; }
 }
+
+/* ── Research & Evaluation ─────────────────────────────────────────────── */
+.rs { display: grid; gap: var(--space-4); }
+.rs .panel__head { margin-bottom: 0; }
+.rs__lede { max-width: 80ch; color: var(--text-secondary); font-size: 0.9375rem; }
+.rs h3, .rs__h3 { font-size: 0.9375rem; font-weight: 600; margin-bottom: var(--space-2); }
+.rs__small { font-size: 0.875rem; }
+.rs__split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-6); align-items: start; }
+.rs__split--even { grid-template-columns: 1fr 1fr; }
+.rs__split--matrix { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+.rs__fig { margin: 0; }
+.rs__fig figcaption { font-size: var(--step--1); margin-top: var(--space-2); }
+.rs__runs { margin: 0; padding-left: var(--space-5); font-size: 0.875rem; color: var(--text-secondary); }
+.rs__flag {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  clip-path: var(--chamfer);
+  background: color-mix(in oklab, var(--status-risk) 18%, transparent);
+  color: var(--status-risk);
+  font-size: 0.75rem;
+}
+.rs__code { margin: 0; padding: var(--space-4); overflow-x: auto; border-radius: var(--radius); background: var(--surface-inset); font-size: 0.8125rem; }
+.src { font-size: var(--step--1); overflow-wrap: anywhere; }
+.src a { color: var(--accent); }
+
+.ival { display: block; width: 100%; height: auto; }
+.ival__grid { stroke: var(--line); stroke-width: 1; }
+.ival__tick { fill: var(--text-muted); font-family: var(--font-mono); font-size: 10px; }
+.ival__label { fill: var(--text-secondary); font-family: var(--font-ui); font-size: 12px; }
+.ival__ci { stroke: var(--text-muted); stroke-width: 1.5; }
+.ival__pt { fill: var(--text-muted); }
+.ival__row--cal .ival__pt { fill: var(--accent); }
+.ival__row--hold .ival__pt { fill: var(--accent-strong); }
+.ival__row--hold .ival__ci, .ival__row--cal .ival__ci { stroke: var(--accent); }
+
+.bars { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-2); }
+.bars li { display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: var(--space-3); font-size: 0.875rem; }
+.bars__track { height: 10px; background: var(--surface-inset); border-radius: 2px; overflow: hidden; }
+.bars__fill { display: block; height: 100%; background: var(--accent); }
+.bars li .mono { text-align: right; }
+
+.cmx { border-collapse: separate; border-spacing: 3px; font-size: 0.875rem; }
+.cmx th { font-weight: 500; color: var(--text-secondary); text-align: left; padding: var(--space-1) var(--space-2); }
+.cmx thead th { text-align: center; }
+.cmx__corner { font-size: 0.75rem; color: var(--text-muted); padding-right: var(--space-3); }
+.cmx__cell {
+  min-width: 64px;
+  height: 44px;
+  text-align: center;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--text-muted) calc(var(--share) * 30%), var(--surface-inset));
+  transition: background var(--dur-state) var(--ease-out);
+}
+.cmx__cell.is-diag { background: color-mix(in oklab, var(--status-clean) calc(var(--share) * 45%), var(--surface-inset)); }
+.cmx__cell.is-off { background: color-mix(in oklab, var(--status-risk) calc(20% + var(--share) * 40%), var(--surface-inset)); color: var(--text-primary); }
+
+@media (max-width: 1023px) {
+  .rs__split, .rs__split--even, .rs__split--matrix { grid-template-columns: minmax(0, 1fr); }
+}
