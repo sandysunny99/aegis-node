@@ -1,17 +1,122 @@
 # Aegis Node
 
-Aegis Node is a full-stack security application designed to scan, analyze, and remediate datasets. It enforces strict defense-in-depth principles, isolating untrusted data and bounding all external interactions.
+Aegis Node is a dataset security scanner. It checks uploaded data files (CSV, JSON, JSONL, Parquet,
+XLSX, TXT) for malware, embedded payloads and injection content before the data is used to train,
+analyse or import anything. It can then produce a sanitized copy and re-scan it to prove the fix.
 
-## Project Overview
-Aegis Node evaluates datasets through deterministic scanning, threat intelligence enrichment, and AI-assisted analysis, bounded by native prompt-injection guardrails.
+The guiding rule: **deterministic scanners decide the verdict.** Threat intelligence adds evidence and
+the LLM writes an explanation, but neither can change the verdict, and the system still works when
+both are switched off.
 
-## Key Capabilities
-- Deterministic malware and heuristic scanning.
-- Threat Intelligence fusion (URLhaus, AbuseIPDB).
-- Bounded AI analysis via Cloudflare AI Gateway.
-- Automated remediation and verified sanitization.
+> Static analysis only: no file is executed or detonated. See [Limitations](#limitations).
 
-## Quick Start
+---
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    U[Upload<br/>extension allowlist, size cap,<br/>streamed SHA-256, rate limit] --> S0[Stage 0<br/>raw-byte rules:<br/>EICAR, PE/ELF, NOP sled]
+    S0 --> S05[Stage 0.5<br/>heuristics]
+    S05 --> S1[Stage 1<br/>ClamAV INSTREAM]
+    S1 --> S15[Stage 1.5<br/>YARA rules]
+    S15 --> S2[Stage 2<br/>content rules per cell:<br/>formula, script, SQL]
+    S2 --> V{Deterministic<br/>verdict}
+    V --> TI[Optional threat intel<br/>hash / URL / IP only]
+    V --> AI[Optional LLM analysis<br/>behind input guardrail]
+    V --> R[Remediation<br/>sanitized copy]
+    R --> RS[Verification re-scan]
+```
+
+Orchestrated by `run_scan()` in [`scanner/engine.py`](scanner/engine.py).
+
+| Stage | What it checks | Code |
+|---|---|---|
+| Upload | Extension allowlist, configurable size cap (default 50 MB), SHA-256 computed while streaming to disk, Cloudflare Turnstile on public uploads, per-client rate limits | `backend/routers/datasets.py`, `backend/services/file_service.py` |
+| 0 — raw bytes | EICAR test string, embedded PE/ELF headers, NOP sleds | `scanner/content_checker.py` (`raw_bytes_scan`), `scanner/pe_detect.py` |
+| 0.5 — heuristics | Shannon entropy, non-printable ratio, process-injection and downloader strings, packers, MIME/extension mismatch, base64 payloads, suspicious PE imports | `scanner/heuristics.py` |
+| 1 — signature AV | ClamAV over INSTREAM (local daemon, or a remote ClamAV gateway); MetaDefender as an optional provider | `backend/services/av_providers/` |
+| 1.5 — YARA | EICAR, embedded PE dropper, shellcode NOP sled, web-shell `eval` rules | `scanner/yara_scanner.py`, `backend/rules/yara/` |
+| 2 — content | Per-cell checks for spreadsheet formula injection (`=`, `+`, `-`, `@` and DDE), script/HTML injection, SQL injection patterns and malware names, after multi-encoding normalization (hex, base64) | `scanner/content_checker.py`, `scanner/normalizer.py` |
+
+### Verdicts
+
+`_determine_verdict()` in `scanner/engine.py` returns one of five explicit states:
+
+| Verdict | When |
+|---|---|
+| `malicious` | ClamAV detection or any critical finding (EICAR, shellcode, critical YARA rule) |
+| `suspicious` | High or medium content findings (formula, script or SQL injection) or heuristic risk ≥ 0.4 |
+| `clean_with_limitations` | No actionable threat, but verification was incomplete (ClamAV unavailable, partial row coverage, parser limits) or only informational malware references were found |
+| `clean_verified` | Every scanner ran and 100% of the content was inspected with no findings |
+| `scan_incomplete` | The parser failed and nothing else was found |
+
+Academic mentions of malware (for example "WannaCry" in a metadata table) are recorded as
+`malware_reference`, not as a malware artifact.
+
+---
+
+## Threat intelligence (optional, off by default)
+
+Each provider has its own flag (`ENABLE_URLHAUS`, `ENABLE_ABUSEIPDB`, `ENABLE_VIRUSTOTAL`,
+`ENABLE_MALWAREBAZAAR`, `ENABLE_THREATFOX`, `ENABLE_CIRCL_HASHLOOKUP`, `ENABLE_YARAIFY`, `ENABLE_URLSCAN`,
+`ENABLE_HYBRID_ANALYSIS`, `ENABLE_OTX`).
+
+- **What leaves the system:** only a SHA-256, an already-extracted URL or a public IP, sent to fixed
+  official endpoints. Dataset rows and file contents are never uploaded.
+- **SSRF bound:** URLs found in a dataset are never fetched; they are only looked up by value.
+- **Strict responses:** larger than 1 MB, non-JSON or unexpected shapes are `INVALID_RESPONSE`.
+  `NO_MATCH` is not treated as "safe", and a failed lookup is never cached as a no-match.
+- **Fusion cannot downgrade:** a known-good hash match (CIRCL) is an annotation only; it can never
+  cancel a local finding.
+
+Code: `backend/services/threat_intelligence/`.
+
+## AI analysis (optional)
+
+`POST /api/v1/datasets/{id}/analyse` asks an LLM to explain the scan results. The provider is
+configurable (Gemini, Groq, xAI, NVIDIA, Hugging Face, Cloudflare Workers AI, Ollama).
+
+- **Input guardrail** (`backend/services/guardrails.py`): evidence text is canonicalized (Unicode
+  normalization, zero-width characters removed, bounded base64 decoding) and checked for instruction
+  override, role impersonation, prompt extraction and verdict-manipulation patterns before any
+  dataset-derived text reaches the model.
+- **Output validation:** the reply must match a strict schema; fields are length-capped and the
+  AI verdict is a separate, advisory field.
+- **Fail-safe:** if no provider is available or the reply is invalid, the deterministic report is
+  returned unchanged with an "AI analysis unavailable" note.
+
+## Remediation
+
+`POST /api/v1/datasets/{id}/remediate` writes a sanitized copy (`scanner/sanitizer.py`): formula
+cells are neutralized, script and SQL payloads are escaped or redacted, and binary payloads are
+removed. Supported for CSV, JSON, JSONL, Parquet, XLSX and TXT. The sanitized file is re-scanned,
+and the report compares before and after. Downloads need a short-lived token.
+
+---
+
+## API
+
+| Endpoint | |
+|---|---|
+| `POST /api/v1/datasets/upload` | Upload a dataset |
+| `POST /api/v1/datasets/{id}/scan` · `GET /api/v1/datasets/{id}/report` | Run the multi-stage scan · latest report |
+| `POST /api/v1/datasets/{id}/analyse` · `GET /api/v1/datasets/{id}/analysis` | Optional AI analysis |
+| `POST /api/v1/datasets/{id}/remediate` · `GET .../remediation` · `GET .../download-sanitized` | Remediation, report, sanitized download |
+| `GET /api/v1/history` · `GET /api/v1/scans` · `GET /api/v1/scans/{id}/events` | Scan history and per-scan timeline |
+| `GET /health` · `GET /health/detectors` | Health and which detectors are actually active |
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python, FastAPI, SQLAlchemy + SQLite, pandas/pyarrow/openpyxl, slowapi rate limiting |
+| Detection | ClamAV, YARA (`yara-python`), custom raw-byte, heuristic and content rules |
+| Frontend | React 18 + Vite, three.js (`@react-three/fiber`) |
+| Deployment | Docker / Docker Compose; Render blueprint; optional Cloudflare R2 storage and AI Gateway |
+
+## Quick start
+
 ```bash
 # Backend
 python -m venv venv && source venv/bin/activate
@@ -24,21 +129,30 @@ npm install
 npm run dev
 ```
 
-## Deployment Overview
-- **Frontend:** Render
-- **Backend:** Render (Docker)
-- **AI Gateway:** Cloudflare
+Or run everything, including ClamAV, with `docker compose up --build`.
 
-## Security Model
-**The system does not trust any single security layer.** Deterministic scans dictate verdicts; AI assists contextually. All external TI lookups are strictly bounded to prevent SSRF. See `docs/AEGIS_NODE_SECURITY_ARCHITECTURE.md`.
+## Tests
 
-## Testing
-Run the regression suite: `python -m pytest tests/ -v`
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/ -q
+```
 
-## Release Status & Limitations
-**RELEASE READY WITH DOCUMENTED LIMITATIONS.**
-Please review `docs/LIMITATIONS.md` for information regarding guardrail holdout metrics (80% / 20%), TI coverage limits, and binary remediation boundaries.
+Measured on 8 December 2026 (commit `af99d66`): **670 passed, 12 skipped**. The suite covers unit,
+integration and security cases, including upload limits, gzip bombs, Turnstile, threat-intel response
+handling and SSRF bounds, and EICAR handling. Skipped tests need a live ClamAV daemon or provider keys.
+Guardrail detection rates are measured separately by `tests/benchmark_guardrails.py` (development set)
+and `tests/benchmark_holdout.py` (holdout set).
 
+## Limitations
+
+Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md). In short:
+
+- Static analysis only; no sandbox or detonation.
+- The prompt-injection guardrail is pattern-based: 100% detection / 0% false positives on the
+  development benchmark, but **80% detection / 20% false-positive rate on an independent holdout set**.
+- Threat-intel results depend on provider availability and quotas.
+- On Render's free tier, storage is ephemeral unless a persistent disk or R2 is configured.
 
 ## Local Docker Validation
 To validate the local ClamAV integration on Windows, install and start **Docker Desktop**, then run
