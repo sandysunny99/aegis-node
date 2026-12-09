@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Icon from '../ui/Icon';
 import ThemeToggle from '../ui/ThemeToggle';
 import Architecture from './landing/Architecture';
+import BastionStory from './landing/BastionStory';
 import ScanSteps from './landing/ScanSteps';
 import { DETECTS, DOC, NOT_CHECKED, PROBLEMS, REPO_URL } from './landing.content';
 import { LANDING_PLATES } from './landing.fixtures';
@@ -68,6 +69,17 @@ export default function Landing({ theme, onThemeChange }) {
           <div className="hero__visual">
             <Shield datasets={LANDING_PLATES} mode="hero" theme={theme} label="Illustration of the Aegis shield with sample datasets" />
             <p className="hero__note muted">Illustration with sample datasets. In the app, each plate is one of your datasets.</p>
+          </div>
+        </section>
+
+        <section className="story-sec" id="story" aria-labelledby="story-title">
+          <div className="how__intro">
+            <h2 id="story-title" className="section-title">One dataset through the Bastion</h2>
+            <p className="muted">Scroll to follow a sample file from upload to a verified clean copy. The order is the real pipeline order.</p>
+          </div>
+          <BastionStory />
+          <div className="story__cta">
+            <Button variant="primary" onClick={go('/app')}>Open the Command Center</Button>
           </div>
         </section>
 
