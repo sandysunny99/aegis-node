@@ -403,3 +403,71 @@ button.metric__btn:hover { background: var(--surface-overlay); }
 .prov__model { grid-column: 2; grid-row: 2; font-size: 0.75rem; }
 .prov li > span:last-child { grid-column: 3; grid-row: 1 / span 2; font-size: var(--step--1); text-align: right; }
 @media (max-width: 1023px) { .ai-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Threat Intelligence graph ─────────────────────────────────────────── */
+.metrics--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.iocg__wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-inset); }
+.iocg { display: block; width: 100%; min-width: 720px; height: auto; }
+.iocg__col { fill: var(--text-muted); font: 11px var(--font-ui); }
+.iocg__edge { fill: none; stroke: var(--line-strong); stroke-width: 1.2; transition: opacity var(--dur-state) var(--ease-out); }
+.iocg__edge--finding { stroke: color-mix(in oklab, var(--status-risk) 55%, var(--line-strong)); }
+.iocg__edge--lookup { stroke-dasharray: 0.012 0.008; }
+.iocg__edge.is-match { stroke: var(--status-breach); }
+.iocg__edge.is-dim { opacity: 0.12; }
+.iocg__edge.is-on { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: edge-draw 260ms var(--ease-out) forwards; }
+@keyframes edge-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .iocg__edge.is-on { animation: none; stroke-dashoffset: 0; } }
+.iocg__node { cursor: pointer; transition: opacity var(--dur-state) var(--ease-out); }
+.iocg__node text { fill: var(--text-secondary); font: 12px var(--font-mono); }
+.iocg__node--dataset text, .iocg__node--provider text { font-family: var(--font-ui); fill: var(--text-primary); }
+.iocg__node polygon { fill: var(--k, var(--plate-neutral)); stroke: var(--surface-inset); stroke-width: 1.5; }
+.iocg__node--dataset { --k: var(--accent); }
+.iocg__node--hash { --k: var(--plate-neutral); }
+.iocg__node--rule { --k: var(--plate-risk); }
+.iocg__node--indicator { --k: var(--plate-breach); }
+.iocg__node--provider { --k: var(--plate-clean); }
+.iocg__node.is-dim { opacity: 0.25; }
+.iocg__node.is-selected polygon { stroke: var(--text-primary); stroke-width: 2.5; }
+.iocg__node:focus-visible { outline: none; }
+.iocg__node:focus-visible polygon { stroke: var(--accent-strong); stroke-width: 3; }
+.seg__opt[data-kind] { --sw: var(--plate-neutral); }
+.seg__opt[data-kind="dataset"] { --sw: var(--accent); }
+.seg__opt[data-kind="rule"] { --sw: var(--plate-risk); }
+.seg__opt[data-kind="indicator"] { --sw: var(--plate-breach); }
+.seg__opt[data-kind="provider"] { --sw: var(--plate-clean); }
+.seg__opt[aria-pressed="false"] { opacity: 0.55; }
+.seg__opt[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.iocg__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: 0.8125rem; }
+.iocg__list li { overflow-wrap: anywhere; }
+.iocg__detail { display: block; font-size: 0.75rem; }
+
+/* ── Remediation Center ────────────────────────────────────────────────── */
+.rem__layout { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.rem__list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.rem__pick { display: grid; gap: var(--space-1); justify-items: start; width: 100%; padding: var(--space-3); border: 0; border-radius: var(--radius); background: none; color: var(--text-primary); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
+.rem__pick:hover { background: var(--surface-overlay); }
+.rem__pick[aria-current="true"] { background: var(--surface-overlay); box-shadow: inset 2px 0 0 var(--accent); }
+.rem { display: grid; gap: var(--space-5); }
+.rem__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; }
+.rem__facts dt { font-size: var(--step--1); color: var(--text-muted); }
+.rem__facts dd { margin: 0; font-size: 0.9375rem; }
+.rem__hashes { display: grid; gap: var(--space-2); font-size: 0.75rem; }
+.rem__hashes div { display: grid; grid-template-columns: 130px 1fr; gap: var(--space-3); }
+.rem__grid { display: grid; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.rem__row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr) minmax(0, 2fr); border-top: 1px solid var(--line); }
+.rem__row > span { padding: var(--space-3); display: grid; gap: var(--space-1); align-content: start; font-size: 0.875rem; }
+.rem__row--head { border-top: 0; background: var(--surface-overlay); }
+.rem__row--head > span { font-size: var(--step--1); color: var(--text-secondary); font-weight: 500; }
+.rem__where .mono { font-size: 0.75rem; }
+.rem__val code { padding: var(--space-1) var(--space-2); border-radius: 2px; font-size: 0.8125rem; white-space: pre-wrap; }
+.rem__val--before code { background: color-mix(in oklab, var(--status-breach) 14%, transparent); box-shadow: inset 2px 0 0 var(--status-breach); }
+.rem__val--after code { background: color-mix(in oklab, var(--status-clean) 14%, transparent); box-shadow: inset 2px 0 0 var(--status-clean); }
+.rem__why { font-size: 0.75rem; }
+.rem__limits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+@media (max-width: 1023px) {
+  .rem__layout { grid-template-columns: minmax(0, 1fr); }
+  .rem__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rem__row { grid-template-columns: minmax(0, 1fr); }
+  .rem__row--head { display: none; }
+  .metrics--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
