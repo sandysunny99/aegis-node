@@ -52,6 +52,10 @@ def production_config_problems(cfg: "Settings") -> list[str]:
         problems.append(
             "set API_KEY or Cloudflare Turnstile keys, or ALLOW_PUBLIC_UPLOADS=true; write endpoints would be open"
         )
+    if cfg.clamav_mock_mode:
+        # Mock ClamAV answers "available, clean" for every file, so a production scan
+        # could reach clean_verified with no signature scan at all (audit AUD-03).
+        problems.append("CLAMAV_MOCK_MODE must be false: mock antivirus is for tests only")
     return problems
 
 

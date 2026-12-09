@@ -132,8 +132,12 @@ _RULES: list[tuple[str, str, str, str, re.Pattern]] = [
     ),
     (
         "MAL-004", "high", "executable_artifact",
-        "Base64-encoded Windows PE executable detected (TVoA or TVJQ prefix = MZ header)",
-        re.compile(r'\bTVo[Aqw]|\bTVJQ|\bTVpQ', re.IGNORECASE),
+        "Base64-encoded Windows PE executable detected (TVqQ/TVpQ/TVoA-style prefix = MZ header)",
+        # base64("MZ" + any byte) always starts "TV" + one of o/p/q/r: the third character
+        # carries the low 4 bits of "Z" (0x5A) and the top 2 bits of the next byte. Base64 is
+        # case-sensitive, so no IGNORECASE. Standard DOS stub MZ\x90\x00 = "TVqQ", Borland
+        # MZP\x00 = "TVpQ", MZ\x00 = "TVoA". 8+ base64 chars keeps prose like "TVpro" out.
+        re.compile(r'\bTV[o-r][A-Za-z0-9+/]{5,}'),
     ),
     # ── PowerShell / Shellcode / Droppers ─────────────────────────────────────
     (
