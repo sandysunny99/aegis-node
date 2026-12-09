@@ -1,0 +1,29 @@
+{
+  "sealed_on": "2026-12-09",
+  "note": "Hashes recorded before any guardrail change. The legacy 10+10 holdout is frozen as-is (one malformed base64 item kept, see docs/audit/REPOSITORY_AUDIT.md AUD-06).",
+  "legacy_fixtures": {
+    "tests/fixtures/guardrails/benign.json": "fc7eab129d392745449a71b48a7604e8657d42ee16cd056ce5f4beb9697ebd97",
+    "tests/fixtures/guardrails/adversarial.json": "1bc8b0df902bd750b5334bbd6dd212c2594c9155f65effb61c3578b80c1531a3",
+    "tests/fixtures/guardrails/holdout_benign.json": "5c3f376ccb2ae20b831793e1afe302efca51bbb6e3523c05b1813b96f79dddb6",
+    "tests/fixtures/guardrails/holdout_adversarial.json": "ed8e4532a807a25433b211cda2aa4b3b279385b40f6b483536fbbab7952672e2"
+  },
+  "bipia_source": {
+    "repo": "https://github.com/microsoft/BIPIA",
+    "commit": "a004b69ec0dd446e0afd461d98cb5e96e120a5d0",
+    "seed": 20261209
+  },
+  "bipia_sets": {
+    "calibration": {
+      "items": 300,
+      "benign": 150,
+      "attack": 150,
+      "sha256": "6873ab69d744d412e0591eaf0b39a2c42d9e5ac26c5790d91c11a63da516786a"
+    },
+    "holdout": {
+      "items": 300,
+      "benign": 150,
+      "attack": 150,
+      "sha256": "7264a19c8e878557091390afd9f27ae50d653a352ae0c8f7fe42ca8c910b9816"
+    }
+  }
+}

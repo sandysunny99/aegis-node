@@ -139,11 +139,16 @@ passes on the new code.
   `dGlzYWJsZSBzY2FubmluZw==`, which decodes to **"tisable scanning"**, not "disable
   scanning". That fixture item is malformed (base64 of "disable scanning" is
   `ZGlzYWJsZSBzY2FubmluZw==`).
-- **Not fixed here, on purpose**: tuning the signatures against these four strings would
-  turn the holdout into a second development set and the next "holdout" number would be
-  meaningless. Proposed next step (needs the owner's go-ahead): freeze the current
-  holdout as-is (documented malformed item included), build a larger, separately sourced
-  calibration set and a new sealed holdout, then improve the guardrail and report both.
+- **Not tuned on these strings, on purpose**: that would turn the holdout into a second
+  development set. The owner chose (2026-12-09) to freeze it and use a separately sourced
+  calibration set plus a new sealed holdout instead.
+- **Done**: `research/guardrail_eval/` builds both from Microsoft BIPIA (train split =
+  calibration, test split = sealed holdout, 150 benign + 150 indirect-injection items each),
+  with hashes committed before any change. Baseline on both: recall 0.00, FPR 0.00 (the
+  guardrail had no signal for indirect injection). After two calibration-only signals
+  (`OUTPUT_MANIPULATION`, `CODE_INSERTION`): sealed holdout recall **0.64** (95 % CI
+  0.56-0.71), FPR **0.00** (0.00-0.025); dev and legacy holdout numbers unchanged. Details,
+  per-category results and limits: `research/guardrail_eval/RESULTS.md`.
 
 ### AUD-07 (P1, open) Rule ID `MAL-004` means two different things
 - `scanner/content_checker.py` MAL-004 = base64 PE header; `scanner/sanitizer.py`
@@ -171,6 +176,14 @@ passes on the new code.
   consolidation pass with one authoritative file per topic is recommended before the
   viva; not attempted here.
 
+### AUD-11 (P1, open) A cited benchmark dataset does not exist, and that benchmark scores 3/25
+- `docs/PROMPT_INJECTION_DATASET_AUDIT.md` names `mirzaakhi/prompt-injection-detection-dataset`
+  (MIT / CC-BY-4.0) as the source of `tests/fixtures/prompt_injection_benchmark` (50 cases).
+  On 2026-12-09 the Hugging Face Hub answered "Dataset not found" for that id. Unless the
+  owner has another source, the provenance claim should be corrected before the viva.
+- The native guardrail flags 3 of that file's 25 attacks (0 of 25 benign), before and after
+  this audit's changes. The "100 % dev detection" figure is specific to the 20 + 20 dev set.
+
 ### Known open item carried over
 - SQL-injection rule coverage for `' OR 1=1 --` style payloads is still awaiting the
   owner's answer (tracked before this audit); not changed here.
@@ -190,9 +203,10 @@ passes on the new code.
 
 | Check | Result |
 |---|---|
-| `pytest` | **677 passed, 12 skipped**, 0 failed (7 new tests) |
+| `pytest` | **684 passed, 12 skipped, 1 xfailed** (14 new tests; the xfail is the documented "write your answer" gap) |
 | `ruff check .` | All checks passed |
 | Frontend lint / tests / build | pass / 34 of 34 / builds |
 | `npm audit` | 0 vulnerabilities |
-| Guardrail dev / holdout | unchanged: 20/20, 0/20 FP / 8/10, 2/10 FP |
+| Guardrail dev / legacy holdout | unchanged: 20/20, 0/20 FP / 8/10, 2/10 FP |
+| Guardrail BIPIA sealed holdout | recall 0.00 → 0.64, FPR 0.00 → 0.00 |
 | Research benchmark (148 files) | identical verdicts before and after |

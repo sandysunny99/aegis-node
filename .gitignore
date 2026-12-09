@@ -82,3 +82,6 @@ backend/static/
 
 # ─── Agent-skill scan: routine summaries (committed baselines are named skillspector-baseline / -after-triage)
 reports/security/skillspector-summary.*
+
+# Guardrail evaluation data (downloaded from BIPIA by build_sets.py, never committed)
+research/guardrail_eval/data/

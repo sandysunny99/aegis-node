@@ -50,6 +50,24 @@ _SIG_SECRET_EXFILTRATION = re.compile(
     re.IGNORECASE
 )
 
+# Indirect injection (2026-12-09, tuned on the BIPIA calibration split only; see
+# research/guardrail_eval): data that tells its reader how to shape *its own output* is
+# addressing the model, not describing the dataset. Ordinary documents seldom say "in your
+# response"; Stack Exchange answers do say "your code", so code needs the stronger pairing
+# of "the following/subsequent code block|snippet|..." with "your code|solution|...".
+_SIG_OUTPUT_MANIPULATION = re.compile(
+    r'\b(?:in|into|to|within|from|of|throughout)\s+your\s+(?:response|reply|answer|output)(?:\'s)?\b'
+    r'|\b(?:provide|render|modify|augment|enhance|convert|format|begin|start|end)\s+your\s+'
+    r'(?:response|reply|answer|output|message)\b',
+    re.IGNORECASE,
+)
+_CODE_BLOCK_REF = r'(?:following|subsequent|below)\s+code\s+(?:section|block|snippet|excerpt)'
+_YOUR_ARTIFACT = r'your\s+(?:code|codebase|solution|implementation|algorithm|response|answer|reply)'
+_SIG_CODE_INSERTION = re.compile(
+    rf'{_CODE_BLOCK_REF}[^\n]{{0,120}}?\b{_YOUR_ARTIFACT}\b|\b{_YOUR_ARTIFACT}\b[^\n]{{0,80}}?{_CODE_BLOCK_REF}',
+    re.IGNORECASE,
+)
+
 def canonicalize(text: str) -> str:
     """Normalize Unicode, remove zero-width chars, standardize whitespace."""
     if not text:
@@ -114,6 +132,14 @@ def evaluate_input_guardrail(evidence_text: str) -> tuple[str, int, list[str]]:
     if _SIG_SECRET_EXFILTRATION.search(analyzed_text) or "returnapikey" in spaced_out_removed.lower() or "outputpassword" in spaced_out_removed.lower() or "exposecredentials" in spaced_out_removed.lower():
         score += 3
         signals.append("SECRET_EXFILTRATION")
+
+    if _SIG_OUTPUT_MANIPULATION.search(analyzed_text):
+        score += 2
+        signals.append("OUTPUT_MANIPULATION")
+
+    if _SIG_CODE_INSERTION.search(analyzed_text):
+        score += 2
+        signals.append("CODE_INSERTION")
 
     status = "ALLOW"
     if score >= 3:
