@@ -17,6 +17,11 @@ export function readTokens() {
     filler: get('--plate-filler'),
     unscanned: get('--plate-neutral'),
     accent: get('--plate-scan'),
+    accentStrong: get('--accent-strong'),
+    ink: get('--plate-crack'),
+    seam: get('--plate-seam') || get('--accent-strong'),
+    muted: get('--text-muted'),
+    warn: get('--plate-warn-rim'),
   };
 }
 

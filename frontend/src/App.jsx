@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { healthCheck } from './api';
 import AppShell from './app/AppShell';
+import CommandCenter from './app/CommandCenter';
 import DatasetDetail from './app/DatasetDetail';
 import DatasetsPage from './app/DatasetsPage';
 import HistoryPage from './app/HistoryPage';
-import Overview from './app/Overview';
 import ScanDetailPage from './app/ScanDetailPage';
 import ScanPage from './app/ScanPage';
 import SettingsPage from './app/SettingsPage';
@@ -34,26 +34,26 @@ function AppRoutes({ route, theme, onThemeChange }) {
   if (detailMatch) {
     const id = detailMatch[1];
     const known = datasets.items.find((d) => d.dataset_id === id);
-    crumbs = [APP_HOME, { label: 'Datasets', href: '#/app/datasets' }, { label: known?.original_filename ?? id.slice(0, 12) }];
+    crumbs = [APP_HOME, { label: 'Dataset Vault', href: '#/app/datasets' }, { label: known?.original_filename ?? id.slice(0, 12) }];
     page = <DatasetDetail key={id} id={id} onChanged={datasets.reload} />;
   } else if (scanMatch) {
-    crumbs = [APP_HOME, { label: 'History', href: '#/app/history' }, { label: scanMatch[1].slice(0, 12) }];
+    crumbs = [APP_HOME, { label: 'Verification & Audit', href: '#/app/history' }, { label: scanMatch[1].slice(0, 12) }];
     page = <ScanDetailPage key={scanMatch[1]} id={scanMatch[1]} datasets={datasets.items} />;
   } else if (route === '/app/history') {
-    crumbs = [APP_HOME, { label: 'History' }];
+    crumbs = [APP_HOME, { label: 'Verification & Audit' }];
     page = <HistoryPage datasets={datasets.items} />;
   } else if (route === '/app/datasets') {
-    crumbs = [APP_HOME, { label: 'Datasets' }];
+    crumbs = [APP_HOME, { label: 'Dataset Vault' }];
     page = <DatasetsPage datasets={datasets.items} state={datasets.state} error={datasets.error} reload={datasets.reload} />;
   } else if (route === '/app/scan') {
-    crumbs = [APP_HOME, { label: 'Scan a dataset' }];
+    crumbs = [APP_HOME, { label: 'Scan Operations' }];
     page = <ScanPage health={health} onScanned={datasets.reload} />;
   } else if (route === '/app/settings') {
     crumbs = [APP_HOME, { label: 'Settings' }];
     page = <SettingsPage health={health} reloadHealth={reloadHealth} />;
   } else {
-    crumbs = [APP_HOME, { label: 'Overview' }];
-    page = <Overview datasets={datasets.items} state={datasets.state} error={datasets.error} reload={datasets.reload} theme={theme} />;
+    crumbs = [APP_HOME, { label: 'Command Center' }];
+    page = <CommandCenter datasets={datasets.items} state={datasets.state} error={datasets.error} reload={datasets.reload} theme={theme} health={health} />;
   }
 
   return (

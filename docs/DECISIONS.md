@@ -44,3 +44,16 @@
 - **Owner sign-off, 24 Oct**: Sandeep approved all 14 triage entries (7 false positive, 7 accepted risk) with conditions recorded in the audit, section 5: paid `verify_gateway.py` calls only on explicit request with `--confirm-paid-calls`, wrapper controls kept, `ci.yml` acceptance limited to the `libmagic1` install, SkillSpector CI workflow stays removed.
 - **MCP server not adopted**: nothing to gate yet, stdio initialize hang still open upstream, HTTP has no auth.
 - **No change to the dataset scanner, verdicts, backend or frontend dependencies, or deploy config.** Details: `docs/security/SKILLSPECTOR_INTEGRATION_AUDIT.md`.
+
+### 9 Dec: Bastion 2.0, first pass (Command Center + interactive shield)
+- **Navigation**: Command Center, Dataset Vault, Scan Operations, Verification & Audit, Settings. These are the master prompt's workspace names on the routes that already work. Threat Intelligence, AI Shield, Investigation, Remediation Center and Research & Evaluation are not listed until each has real backend data behind it (Phase 8: only expose modules with functional backend support).
+- **Command Center** replaces Overview at `#/app`. Metrics are plain counts over `/api/v1/history` (this browser's datasets) and `/health/detectors`, tested in `status/metrics.test.mjs`. "Verified clean" counts `clean` only; `clean_limited` appears as a note, never in the clean count.
+- **Severity groups** live in the shared status map (`group` field: threat, degraded, pending, healthy) and drive the shield, filter chips, metric buttons and table, so they can't disagree. Tested so that every status has one group and the newer statuses are never healthy.
+- **Shield interaction**: drei OrbitControls (no pan, rotation limited to about ±29° so the shield always reads as a shield), wheel and button zoom, reset. Keyboard: the stage is a listbox; arrow keys move, Enter inspects, Escape clears. Filtered-out plates sink and darken instead of disappearing, so the layout never jumps.
+- **Status marks on plates** (3D and 2D alike): crack = quarantined, stitched seam = remediated (verified), dashed rim = scan failed, sweeping dashed rim = scanning, solid warm rim = suspicious. The other degraded states are greyed or tarnished, so "limited" never looks like "warning".
+- **Material**: metalness lowered from 0.55 to 0.3, because when the shield turned, specular highlights washed status colours out to white. Clean plates keep the existing green patina rather than bronze, since bronze sits too close to the amber warning colour to tell apart.
+- **Shield limit**: 61 plates (4 rings), most urgent first. The table always lists everything.
+- **Display serif**: Instrument Serif comes back for workspace titles only, because the master prompt asks for it. Everything else stays IBM Plex.
+- **Inspector**: reads `/api/v1/datasets/{id}/report`. Detector coverage = the local detectors in the catalogue minus the scan's `DETECTOR_UNAVAILABLE`/`DISABLED` codes. Remediation availability follows the backend rule (actionable = not malware_reference, not low or info).
+- **Command palette** (Ctrl/Cmd+K): workspaces, actions and datasets in one list.
+- **No new dependencies.**
