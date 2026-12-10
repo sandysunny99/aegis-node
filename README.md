@@ -10,6 +10,22 @@ both are switched off.
 
 > Static analysis only: no file is executed or detonated. See [Limitations](#limitations).
 
+| Status | Active prototype · E3 (integration-tested) |
+|---|---|
+| Verified | 694 tests pass; ruff clean; CI runs lint, tests and the frontend build |
+| Not verified yet | Detection rates on real-world poisoned datasets; the guardrail holdout set shows 80% detection |
+| License | MIT |
+
+## Trust boundaries
+
+| Boundary | Control |
+|---|---|
+| Uploader to server | Extension allowlist, size cap, streamed hashing, Turnstile and rate limits on public uploads |
+| File to scanners | Parsed as data only, never executed; parser limits mark partial coverage as `clean_with_limitations` |
+| Scanners to verdict | Deterministic rules decide; nothing downstream can change the verdict |
+| Server to threat intel | Only hashes, URLs and IPs are sent, and only when enabled |
+| File content to LLM | Passes an input guardrail first; the LLM explains the verdict and cannot override it |
+
 ---
 
 ## Pipeline
@@ -138,7 +154,7 @@ pip install -r requirements-dev.txt
 python -m pytest tests/ -q
 ```
 
-Measured on 8 December 2026 (commit `af99d66`): **670 passed, 12 skipped**. The suite covers unit,
+Measured on a fresh clone on 9 December 2026 (commit `7ae1e63`): **694 passed, 12 skipped, 1 xfailed**. The suite covers unit,
 integration and security cases, including upload limits, gzip bombs, Turnstile, threat-intel response
 handling and SSRF bounds, and EICAR handling. Skipped tests need a live ClamAV daemon or provider keys.
 Guardrail detection rates are measured separately by `tests/benchmark_guardrails.py` (development set)
